@@ -24,6 +24,17 @@ def resolve_url(url):
 
     raise "Oh no! Can't resolve " + url
 
+node_link = re.compile(r"/node/([0-9]+)$")
+
+def get_node_id(soup: BeautifulSoup):
+    """climbnz's Drupal node id, from the page's shortlink
+    (<link rel="shortlink" href="https://climbnz.org.nz/node/6217">). Unlike
+    the page path it survives renames and moves, so it's what topos.nz keys
+    its /place/mountain URLs on."""
+    shortlink = soup.select_one('link[rel="shortlink"]')
+    match = shortlink and node_link.search(shortlink.attrs.get('href', ''))
+    return int(match.group(1)) if match else None
+
 def maybe_text(el: BeautifulSoup, selector: str, additional_none: str=''):
     el = el.select_one(selector)
     if not el: return None
@@ -131,6 +142,7 @@ def download_route(url):
     images = get_imgs(soup)
     return {
         'link': url,
+        'nid': get_node_id(soup),
         'name': maybe_text(soup, '.field--name-title'),
         'grade': maybe_text(soup, '.field--name-field-climbnz-grade .field__item'),
         'topo_ref': maybe_text(soup, '.field--name-field-climbnz-reference .field__item'),
@@ -223,6 +235,7 @@ def download_mountain(url):
     images = get_imgs(soup)
     return {
         'link': url,
+        'nid': get_node_id(soup),
         'name': maybe_text(soup, '.block-page-title-block') or '',
         'altitude': maybe_text(soup, '.field--name-field-climbnz-altitude .field__item'),
         'access': maybe_text(soup, '.field--name-field-climbnz-access .field__item'),

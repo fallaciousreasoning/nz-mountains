@@ -143,6 +143,19 @@ class MountainsJsonTests(TestCase):
         self.assertGreaterEqual(route_count, MIN_ROUTES)
         self.assertGreaterEqual(mountains_with_routes, MIN_MOUNTAINS_WITH_ROUTES)
 
+    def test_node_ids(self):
+        # `nid` (climbnz's Drupal node id) is what topos.nz keys its mountain
+        # page URLs on, so it must be a unique int. Only enforced once a scrape
+        # has added it - older dumps don't have it at all.
+        nids = [m.get("nid") for m in self.mountains.values()]
+        if all(nid is None for nid in nids):
+            self.skipTest("mountains.json predates nid")
+
+        missing = [url for url, m in self.mountains.items() if not isinstance(m.get("nid"), int)]
+        self.assertEqual(missing, [])
+        duplicates = sorted({nid for nid in nids if nids.count(nid) > 1})
+        self.assertEqual(duplicates, [])
+
     def test_spot_checks(self):
         for url, expected in SPOT_CHECKS.items():
             self.assertIn(url, self.mountains, f"missing expected mountain {url}")
